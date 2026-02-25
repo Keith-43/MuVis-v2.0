@@ -11,6 +11,8 @@
 
 import SwiftUI
 import QuickLook
+import AVFoundation
+import AppKit
 
 struct ContentView: View {
     @EnvironmentObject var audioManager: AudioManager
@@ -23,6 +25,10 @@ struct ContentView: View {
 
     @State private var userGuideUrl: URL?
     @State private var visualizationsGuideUrl: URL?
+    
+    @State private var isRecording: Bool = false
+    @State private var recordingTimer: Timer? = nil
+    private let recorder = VisualizationRecorder()
 
     struct Visualization {
         var name: String        // The visualization's name is shown as text in the titlebar
@@ -84,11 +90,55 @@ struct ContentView: View {
                 .help("This slider controls the frequency slope of the visualization.")
                 
                 Text("-Treble")
+                
+                Divider()
+                Button(action: {
+                    if isRecording {
+                        // Stop recording
+                        recordingTimer?.invalidate()
+                        recordingTimer = nil
+                        recorder.stopRecording { url in
+                            if let url = url {
+                                print("Recording saved to: \(url)")
+                            } else {
+                                print("Recording failed to finalize")
+                            }
+                        }
+                        isRecording = false
+                    } else {
+                        // Start recording using the visualization view size
+                        DispatchQueue.main.async {
+                            // Find the hosting NSView by traversing the window's contentView
+                            if let window = NSApplication.shared.keyWindow,
+                               let contentView = window.contentView {
+                                let size = contentView.bounds.size
+                                do {
+                                    _ = try recorder.startRecording(size: size, fps: 60)
+                                    // Drive frame capture at 60 FPS
+                                    recordingTimer = Timer.scheduledTimer(withTimeInterval: 1.0/60.0, repeats: true) { _ in
+                                        recorder.appendFrame(from: contentView)
+                                    }
+                                    isRecording = true
+                                } catch {
+                                    print("Failed to start recording: \(error)")
+                                }
+                            }
+                        }
+                    }
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: isRecording ? "stop.circle.fill" : "record.circle")
+                        Text(isRecording ? "Stop" : "Record")
+                    }
+                }
+                .keyboardShortcut("r", modifiers: [.command])
+                .help(isRecording ? "Stop recording the visualization" : "Start recording the visualization")
+                .disabled(pauseButtonIsPaused)
             }  // end of HStack{}
 
 //----------------------------------------------------------------------------------------------------------------------
             // The following AnyView constitutes the main visualization rendering pane:
-            visualizationList[visNum].location
+            RecordableHostingView { visualizationList[visNum].location }
                 .drawingGroup() // improves graphics performance by utilizing off-screen buffers
                 .colorScheme(settings.selectedColorScheme)  // sets the pane's color scheme to either .dark or .light
                 .background( (settings.selectedColorScheme == .light) ? Color.white : Color.darkGray )
@@ -267,3 +317,5 @@ struct ContentView: View {
     }
 
 }  // end of ContentView struct
+
+
