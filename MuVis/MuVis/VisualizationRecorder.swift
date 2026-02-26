@@ -1,6 +1,8 @@
 import AVFoundation
-import AppKit
 import Foundation
+#if os(macOS)
+import AppKit
+#endif
 
 public final class VisualizationRecorder: NSObject {
     private var writer: AVAssetWriter?
@@ -11,6 +13,9 @@ public final class VisualizationRecorder: NSObject {
     private var fps: Int32 = 60
     private(set) var outputURL: URL?
     private var isRecording: Bool = false
+
+    /// Actual video dimensions used (even). Use this when calling appendFrame(cgImage:size:) on iOS.
+    public private(set) var recordingSize: CGSize?
 
     public var isRunning: Bool {
         return isRecording
@@ -40,41 +45,57 @@ public final class VisualizationRecorder: NSObject {
 
         self.fps = fps
 
-        // Create output URL in Movies directory with timestamped filename
+        // Use integer dimensions; H.264 requires even width and height
+        var width = Int(round(size.width))
+        var height = Int(round(size.height))
+        width = max(2, width & ~1)   // ensure even and at least 2
+        height = max(2, height & ~1)
+        guard width > 0, height > 0 else {
+            throw NSError(domain: "VisualizationRecorder",
+                          code: -5,
+                          userInfo: [NSLocalizedDescriptionKey: "Invalid size (width and height must be positive)"])
+        }
+
+        // Create output URL: use Movies directory, or Document directory on iOS if needed
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let dateString = formatter.string(from: Date())
 
         let filename = "MuVis-Recording-\(dateString).mp4"
+        #if os(iOS)
+        // On iOS use temporaryDirectory (always writable); we'll save to Photos when done
+        let baseURL = FileManager.default.temporaryDirectory
+        #else
         let moviesURLs = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)
-        guard let moviesURL = moviesURLs.first else {
-            throw NSError(domain: "VisualizationRecorder",
-                          code: -2,
-                          userInfo: [NSLocalizedDescriptionKey: "Could not locate Movies directory"])
-        }
-        let outputURL = moviesURL.appendingPathComponent(filename)
+        let baseURL = moviesURLs.first ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        try? FileManager.default.createDirectory(at: baseURL, withIntermediateDirectories: true, attributes: nil)
+        #endif
+
+        let outputURL = baseURL.appendingPathComponent(filename)
 
         // Remove file if it already exists
         try? FileManager.default.removeItem(at: outputURL)
 
         let writer = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
 
-        // Video settings - H264, width and height from size
+        // Video settings - H.264 requires even dimensions
         let videoSettings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: Int(size.width),
-            AVVideoHeightKey: Int(size.height)
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height
         ]
 
         let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
         videoInput.expectsMediaDataInRealTime = true
 
-        let sourcePixelBufferAttributes: [String: Any] = [
+        var sourcePixelBufferAttributes: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey as String: Int(size.width),
-            kCVPixelBufferHeightKey as String: Int(size.height),
-            kCVPixelFormatOpenGLESCompatibility as String: true
+            kCVPixelBufferWidthKey as String: width,
+            kCVPixelBufferHeightKey as String: height
         ]
+        #if os(iOS) || os(tvOS)
+        sourcePixelBufferAttributes[kCVPixelFormatOpenGLESCompatibility as String] = true
+        #endif
 
         let pixelAdaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: videoInput,
                                                                 sourcePixelBufferAttributes: sourcePixelBufferAttributes)
@@ -86,10 +107,14 @@ public final class VisualizationRecorder: NSObject {
         }
         writer.add(videoInput)
 
-        if !writer.startWriting() {
+        guard writer.startWriting() else {
+            let underlyingError = writer.error
             throw NSError(domain: "VisualizationRecorder",
                           code: -4,
-                          userInfo: [NSLocalizedDescriptionKey: "Failed to start writing"])
+                          userInfo: [
+                              NSLocalizedDescriptionKey: "Failed to start writing",
+                              NSUnderlyingErrorKey: underlyingError as Any
+                          ])
         }
 
         writer.startSession(atSourceTime: .zero)
@@ -101,10 +126,12 @@ public final class VisualizationRecorder: NSObject {
         self.isRecording = true
         self.frameCount = 0
         self.startTime = .zero
+        self.recordingSize = CGSize(width: width, height: height)
 
         return outputURL
     }
 
+    #if os(macOS)
     public func appendFrame(from view: NSView) {
         guard isRecording,
               let writer = writer,
@@ -179,6 +206,46 @@ public final class VisualizationRecorder: NSObject {
 
         frameCount += 1
     }
+    #endif
+
+    /// Append a frame from a pixel buffer (use from iOS or when you already have a buffer).
+    public func appendFrame(pixelBuffer: CVPixelBuffer) {
+        guard isRecording,
+              let pixelAdaptor = pixelAdaptor,
+              let videoInput = videoInput,
+              videoInput.isReadyForMoreMediaData
+        else { return }
+        let presentationTime = CMTime(value: frameCount, timescale: fps)
+        if pixelAdaptor.append(pixelBuffer, withPresentationTime: presentationTime) {
+            frameCount += 1
+        }
+    }
+
+    /// Append a frame from a CGImage (e.g. from ImageRenderer on iOS).
+    public func appendFrame(cgImage: CGImage, size: CGSize) {
+        let width = Int(round(size.width))
+        let height = Int(round(size.height))
+        guard width > 0, height > 0,
+              let pixelBuffer = makePixelBuffer(width: width, height: height) else { return }
+        CVPixelBufferLockBaseAddress(pixelBuffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, []) }
+        let bufSize = CGSize(width: width, height: height)
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                  data: CVPixelBufferGetBaseAddress(pixelBuffer),
+                  width: width,
+                  height: height,
+                  bitsPerComponent: 8,
+                  bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
+                  space: colorSpace,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue
+              ) else { return }
+        context.clear(CGRect(origin: .zero, size: bufSize))
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: 1, y: -1)
+        context.draw(cgImage, in: CGRect(origin: .zero, size: bufSize))
+        appendFrame(pixelBuffer: pixelBuffer)
+    }
 
     public func stopRecording(completion: @escaping (URL?) -> Void) {
         guard isRecording,
@@ -208,6 +275,7 @@ public final class VisualizationRecorder: NSObject {
             self.videoInput = nil
             self.pixelAdaptor = nil
             self.outputURL = nil
+            self.recordingSize = nil
 
             DispatchQueue.main.async {
                 completion(url)

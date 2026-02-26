@@ -1,4 +1,5 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
 
 public final class ExposedNSHostingView<Content: View>: NSHostingView<Content> {}
@@ -48,3 +49,17 @@ extension NSView {
         return nil
     }
 }
+#else
+// iOS: no NSView capture; use same view without recording wrapper
+public struct RecordableHostingView<Content: View>: View {
+    let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        content
+    }
+}
+#endif
