@@ -36,3 +36,21 @@ The adjacent button is labelled “Dark”. When clicked, it toggles the app's w
 Finally, at the right end of the bottom toolbar are two buttons labelled UserG (for User Guide) and VisG (for Visualization Guide). Clicking either button activates a “Quick Look” popup window to display the app's documentation. The User Guide explains the functionality of the app's user interface. The Visualization Guide describes the purpose of each visualization - probably in more detail than you want.
 
 The top toolbar contains two sliders - one controlling "Visualization Gain" and the other controlling "Visualization Treble Boost". As their names imply, sliding them adjusts the gain and slope of the visual data representation. (Note that they do NOT adjust the audio levels of the music your are hearing.) They allow subjectively adjusting the display to be the most pleasing - despite whether the musical passage is very quiet or very loud.
+
+### Record Music Visualization (iOS)
+
+MuVis includes a **Record Music Visualization with Background Recovery** feature that lets you capture the current visualization as a shareable video while music is playing. On iOS, the Record/Stop control appears in the **top toolbar** (right of the Gain and Treble sliders).
+
+**Before fix — Record icon missing in top toolbar**
+
+The following screenshot illustrates a UI issue that occurred during development: the Record button did not appear in the top toolbar on iOS. The top bar shows only the "Gain-" and "-Treble" sliders with no record control, so users could not start or stop recording from the main screen.
+
+![Record UI — before fix (record icon missing in top toolbar)](docs/images/record-ui-before.png)
+
+**After fix — Record control visible and working**
+
+After resolving the issue, the Record control is visible in the top toolbar and recording works as intended. The screenshots below show the corrected interface: the record button appears to the right of the Treble slider, and users can start and stop recording the current visualization as video.
+
+![Record UI — after fix (record icon in top toolbar)](docs/images/record-ui-after-1.png)
+
+![Record UI — after fix (recording working)](docs/images/record-ui-after-2.png)

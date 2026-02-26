@@ -56,6 +56,8 @@
 		53BD340529B6A9E800433CB6 /* Cymbal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53BD340429B6A9E800433CB6 /* Cymbal.swift */; };
 		53C1D5E629C7854C00CD8F58 /* Visualizations.pdf in Resources */ = {isa = PBXBuildFile; fileRef = 53C1D5E529C7854C00CD8F58 /* Visualizations.pdf */; };
 		53C1D5E829C78F2600CD8F58 /* UserGuide.pdf in Resources */ = {isa = PBXBuildFile; fileRef = 53C1D5E729C78F2600CD8F58 /* UserGuide.pdf */; };
+		6BD0841D2F4FA1F50071D328 /* RecordableHostingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BD0841C2F4FA1F40071D328 /* RecordableHostingView.swift */; };
+		6BD0841F2F4FA2150071D328 /* VisualizationRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BD0841E2F4FA2150071D328 /* VisualizationRecorder.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -126,6 +128,8 @@
 		53BD340429B6A9E800433CB6 /* Cymbal.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Cymbal.swift; sourceTree = "<group>"; };
 		53C1D5E529C7854C00CD8F58 /* Visualizations.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = Visualizations.pdf; sourceTree = "<group>"; };
 		53C1D5E729C78F2600CD8F58 /* UserGuide.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = UserGuide.pdf; sourceTree = "<group>"; };
+		6BD0841C2F4FA1F40071D328 /* RecordableHostingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordableHostingView.swift; sourceTree = "<group>"; };
+		6BD0841E2F4FA2150071D328 /* VisualizationRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualizationRecorder.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -181,6 +185,8 @@
 				53AB0A2729AEC274002A5EC2 /* Assets.xcassets */,
 				53AB0A2929AEC274002A5EC2 /* MuVis.entitlements */,
 				53AB0A2A29AEC274002A5EC2 /* Preview Content */,
+				6BD0841C2F4FA1F40071D328 /* RecordableHostingView.swift */,
+				6BD0841E2F4FA2150071D328 /* VisualizationRecorder.swift */,
 			);
 			path = MuVis;
 			sourceTree = "<group>";
@@ -326,6 +332,7 @@
 				53AB0A6429AECC20002A5EC2 /* OctaveAlignedMuSpectrum.swift in Sources */,
 				53AB0A6629AECC20002A5EC2 /* HarmonicAlignment.swift in Sources */,
 				53036D3329B2D9490068BE8A /* Spectrogram.swift in Sources */,
+				6BD0841D2F4FA1F50071D328 /* RecordableHostingView.swift in Sources */,
 				53AB0A8129AECFD5002A5EC2 /* AnimatableVector.swift in Sources */,
 				53AB0A5B29AECC20002A5EC2 /* SpiralOAS.swift in Sources */,
 				53BD340129B6684300433CB6 /* NoteProcessing.swift in Sources */,
@@ -336,6 +343,7 @@
 				53AB0A6729AECC20002A5EC2 /* RainbowSpectrum.swift in Sources */,
 				53AB0A5D29AECC20002A5EC2 /* RainbowSpectrum2.swift in Sources */,
 				53AB0A6B29AECC20002A5EC2 /* HarmonicAlignment2.swift in Sources */,
+				6BD0841F2F4FA2150071D328 /* VisualizationRecorder.swift in Sources */,
 				53036D3B29B2DA140068BE8A /* Harmonograph2.swift in Sources */,
 				53AB0A6D29AECC20002A5EC2 /* MuSpectrum.swift in Sources */,
 				53AB0A8029AECFD5002A5EC2 /* SpectralEnhancer.swift in Sources */,
@@ -479,7 +487,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_ASSET_PATHS = "\"MuVis/Preview Content\"";
-				DEVELOPMENT_TEAM = GZ962756J3;
+				DEVELOPMENT_TEAM = 9827F3T388;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -524,7 +532,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_ASSET_PATHS = "\"MuVis/Preview Content\"";
-				DEVELOPMENT_TEAM = GZ962756J3;
+				DEVELOPMENT_TEAM = 9827F3T388;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
